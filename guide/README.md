@@ -1,12 +1,10 @@
 # Distance DB guide
 
-The Distance database contains data on all official and workshop levels Distance. You can perform queries to the database at [this link](https://distance-db-sql.seekr.pw/). Queries are written in the SQL language, specifically the dialect used by PostgreSQL. If you don't know SQL, or need a refresher, I found [sqltutorial.org](https://www.sqltutorial.org/) helpful. Here is a view of the database schema:
+The Distance database contains data on all official and workshop levels Distance. You can perform queries to the database at [this link](https://distance-db-sql.seekr.pw/). Queries are written in the SQL language, specifically the dialect used by PostgreSQL. Here is a simplified diagram of the database schema:
 
 ![](schema.svg)
 
-In the `levels` table, `name` is the level's name as the game shows it (a workshop level's title), and `filename` is the name of its level file, which leaderboards are named after. For official levels the filename is usually the name plus `.bytes`, but not always, since filenames can't contain some characters: "Storm 2: Neon Thunder" is in `Storm 2 Neon Thunder.bytes`.
-
-The `workshop_level_details` table contains a `raw_details` column which holds a large amount of metadata of each workshop level in JSON format. All other `workshop_level_details` columns are generated from this data. Below is a sample of this JSON data:
+Note the `workshop_level_details` table contains a `raw_details` column which holds a large amount of metadata of each workshop level in JSON format. All other `workshop_level_details` columns are generated from this data. Below is a sample of this JSON data:
 
 <details>
 <summary>`raw_details` sample</summary>
@@ -91,7 +89,7 @@ The `level_file_data` table contains data extracted from the level file of each 
 - `bronze_time`, `silver_time`, `gold_time`, `diamond_time`: medal times in milliseconds, comparable with leaderboard times. A run gets a medal if its time is at most the medal time. These are only set if the level has Sprint or Challenge mode enabled, and has all four medal times set (otherwise the game shows no medals).
 - `bronze_score`, `silver_score`, `gold_score`, `diamond_score`: medal scores. A run gets a medal if its score is at least the medal score. These are only set if the level has Stunt mode enabled, and has all four medal scores set.
 
-The data is kept up to date with level updates. If a level's file couldn't be downloaded or parsed, the reason is in the `error` column.
+Note this table is populated separately on a different schedule from the rest of the database data, so you may temporarily observe missing or stale data in this table.
 
 ## Example queries
 
