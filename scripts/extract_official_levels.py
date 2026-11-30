@@ -26,12 +26,27 @@ EXTENSION = ".bytes"
 # `level!("<name>", filename: "<filename>")`.
 LEVEL_RE = re.compile(r'level!\(\s*"([^"]+)"\s*(?:,\s*filename:\s*"([^"]+)"\s*)?\)')
 
+# The start of each level in the list, whatever its arguments are, so that unsupported ones are
+# errors. The macro's own definition, whose arguments are macro variables, doesn't match.
+LEVEL_START_RE = re.compile(r"level!\((?!\s*\$)")
+
 
 def read_filenames(levels_file):
     with open(levels_file, encoding="utf-8") as f:
-        levels = LEVEL_RE.findall(f.read())
+        text = f.read()
+
+    # Every level must be read in full, so that one LEVEL_RE can't read (such as one with escaped
+    # quotes) stops extraction rather than being skipped.
+    levels = []
+    for start in LEVEL_START_RE.finditer(text):
+        level = LEVEL_RE.match(text, start.start())
+        if level is None:
+            line = text.count("\n", 0, start.start()) + 1
+            sys.exit(f"{levels_file}:{line}: couldn't read this level")
+        levels.append(level.groups())
     if not levels:
         sys.exit(f"no levels found in {levels_file}")
+
     filenames = sorted({filename or name + EXTENSION for name, filename in levels})
     for filename in filenames:
         if not filename.endswith(EXTENSION):

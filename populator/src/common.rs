@@ -31,9 +31,12 @@ pub struct Level {
 }
 
 impl Level {
-    /// The filename without the `.bytes` extension, which the leaderboard names are made from.
+    /// The filename without the `.bytes` extension, which the leaderboard names are made from. A
+    /// filename without that extension is used whole.
     pub fn file_stem(&self) -> &str {
-        &self.filename[0..(self.filename.len().saturating_sub(".bytes".len()))]
+        self.filename
+            .strip_suffix(".bytes")
+            .unwrap_or(&self.filename)
     }
 }
 
@@ -80,4 +83,35 @@ pub struct ScoreLeaderboardEntry {
 pub struct User {
     pub steam_id: u64,
     pub name: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file_stem(filename: &str) -> String {
+        let level = Level {
+            filename: filename.to_owned(),
+            ..Level::default()
+        };
+        level.file_stem().to_owned()
+    }
+
+    #[test]
+    fn file_stem_drops_the_extension() {
+        assert_eq!(
+            file_stem("Storm 2 Neon Thunder.bytes"),
+            "Storm 2 Neon Thunder"
+        );
+        assert_eq!(file_stem("x.bytes"), "x");
+        assert_eq!(file_stem(".bytes"), "");
+    }
+
+    #[test]
+    fn file_stem_is_the_whole_filename_without_the_extension() {
+        assert_eq!(file_stem("level"), "level");
+        assert_eq!(file_stem("level.txt"), "level.txt");
+        assert_eq!(file_stem("ab"), "ab");
+        assert_eq!(file_stem(""), "");
+    }
 }
