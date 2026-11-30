@@ -4,6 +4,8 @@ The Distance database contains data on all official and workshop levels Distance
 
 ![](schema.svg)
 
+In the `levels` table, `name` is the level's name as the game shows it (a workshop level's title), and `filename` is the name of its level file, which leaderboards are named after. For official levels the filename is usually the name plus `.bytes`, but not always, since filenames can't contain some characters: "Storm 2: Neon Thunder" is in `Storm 2 Neon Thunder.bytes`.
+
 The `workshop_level_details` table contains a `raw_details` column which holds a large amount of metadata of each workshop level in JSON format. All other `workshop_level_details` columns are generated from this data. Below is a sample of this JSON data:
 
 <details>

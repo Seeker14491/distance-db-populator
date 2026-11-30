@@ -7,7 +7,8 @@ CREATE TABLE
         is_stunt boolean NOT NULL,
         sprint_leaderboard_hash bigint,
         challenge_leaderboard_hash bigint,
-        stunt_leaderboard_hash bigint
+        stunt_leaderboard_hash bigint,
+        filename character varying NOT NULL
     );
 
 CREATE TABLE

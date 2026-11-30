@@ -54,8 +54,8 @@ const MAX_EXTRACT_STDERR: usize = 2000;
 
 #[derive(Debug)]
 struct Config {
-    /// Where official level files are, named `<level name>.bytes`. Official levels are skipped
-    /// if this isn't set.
+    /// Where official level files are, named as in `levels.filename` (as in the game's files).
+    /// Official levels are skipped if this isn't set.
     official_levels_dir: Option<PathBuf>,
     /// Pause between processing levels.
     delay: Duration,
@@ -104,6 +104,8 @@ struct Job {
 #[derive(Debug)]
 enum Source {
     Official {
+        /// The name of the level's file in `OFFICIAL_LEVELS_DIR`.
+        filename: String,
         /// The modes the game offers the level in, from its own level lists rather than the
         /// level file. These are the level's leaderboards in the database.
         modes: Modes,
@@ -137,7 +139,7 @@ impl Extracted {
     fn new(source: &Source, data: &LevelFileData) -> Self {
         // The game offers a workshop level in the modes its file enables.
         let modes = match source {
-            Source::Official { modes } => *modes,
+            Source::Official { modes, .. } => *modes,
             Source::Workshop { .. } => data.modes,
         };
         let (time_medals, score_medals) = data.medals_in(modes);
@@ -271,7 +273,8 @@ impl Statements {
                         w.level_id IS NOT NULL,
                         w.raw_details ->> 'file_url',
                         w.raw_details ->> 'hcontent_file',
-                        (w.raw_details ->> 'file_size')::bigint
+                        (w.raw_details ->> 'file_size')::bigint,
+                        l.filename
                    FROM levels l
                         LEFT JOIN workshop_level_details w ON w.level_id = l.id
                         LEFT JOIN level_file_data d ON d.level_id = l.id
@@ -371,6 +374,7 @@ impl Statements {
                     }
                 } else {
                     Source::Official {
+                        filename: row.get(9),
                         modes: Modes {
                             sprint: row.get(2),
                             challenge: row.get(3),
@@ -567,19 +571,19 @@ fn limit_resources(_memory_limit: u64) -> Result<()> {
 
 async fn fetch(http: &reqwest::Client, config: &Config, job: &Job) -> Result<FetchedFile> {
     match &job.source {
-        Source::Official { .. } => {
+        Source::Official { filename, .. } => {
             let dir = config
                 .official_levels_dir
                 .as_ref()
                 .context("`OFFICIAL_LEVELS_DIR` is not set")?;
             ensure!(
-                !job.name.is_empty()
-                    && !job.name.starts_with('.')
-                    && !job.name.contains(['/', '\\']),
-                "unexpected official level name"
+                !filename.is_empty()
+                    && !filename.starts_with('.')
+                    && !filename.contains(['/', '\\']),
+                "unexpected official level filename {filename:?}"
             );
 
-            let path = dir.join(format!("{}.bytes", job.name));
+            let path = dir.join(filename);
             let data = tokio::fs::read(&path)
                 .await
                 .with_context(|| format!("couldn't read `{}`", path.display()))?;

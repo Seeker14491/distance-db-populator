@@ -58,7 +58,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
 
     println!("Updating levels in the database");
     let stmt = &transaction
-        .prepare("INSERT INTO levels (id, name, is_sprint, is_challenge, is_stunt) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, is_sprint = EXCLUDED.is_sprint, is_challenge = EXCLUDED.is_challenge, is_stunt = EXCLUDED.is_stunt")
+        .prepare("INSERT INTO levels (id, name, filename, is_sprint, is_challenge, is_stunt) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, filename = EXCLUDED.filename, is_sprint = EXCLUDED.is_sprint, is_challenge = EXCLUDED.is_challenge, is_stunt = EXCLUDED.is_stunt")
         .await?;
     let level_ids: Vec<_> = data
         .levels
@@ -70,6 +70,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                     &[
                         &level.id,
                         &level.name,
+                        &level.filename,
                         &level.is_sprint,
                         &level.is_challenge,
                         &level.is_stunt,

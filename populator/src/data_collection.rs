@@ -28,10 +28,11 @@ pub async fn run(
         (LeaderboardGameMode::Challenge, -2000),
         (LeaderboardGameMode::Stunt, -3000),
     ] {
-        for (idx, &level_name) in game_mode.official_level_names().iter().enumerate() {
-            let entry = official_levels.entry(level_name).or_insert(Level {
+        for (idx, level) in game_mode.official_levels().iter().enumerate() {
+            let entry = official_levels.entry(level.filename()).or_insert(Level {
                 id: idx_offset - idx.az::<i64>(),
-                name: level_name.to_owned(),
+                name: level.name().to_owned(),
+                filename: level.filename().to_owned(),
                 is_sprint: false,
                 is_challenge: false,
                 is_stunt: false,
@@ -70,6 +71,7 @@ pub async fn run(
             Some(Level {
                 id: details.published_file_id,
                 name: details.title.clone(),
+                filename: details.filename.clone(),
                 is_sprint,
                 is_challenge,
                 is_stunt,
@@ -244,20 +246,16 @@ async fn get_mode_entries(
                 return None;
             }
 
-            let leaderboard_name_string =
-                if let Some((details, _json)) = &level.workshop_level_details {
-                    // Workshop level
-                    let filename_without_extension = &details.filename
-                        [0..(details.filename.len().saturating_sub(".bytes".len()))];
-                    distance_util::create_leaderboard_name_string(
-                        filename_without_extension,
-                        game_mode,
-                        Some(details.creator),
-                    )
-                } else {
-                    // Official level
-                    distance_util::create_leaderboard_name_string(&level.name, game_mode, None)
-                };
+            // Only workshop levels have an author
+            let author_steam_id = level
+                .workshop_level_details
+                .as_ref()
+                .map(|(details, _json)| details.creator);
+            let leaderboard_name_string = distance_util::create_leaderboard_name_string(
+                level.file_stem(),
+                game_mode,
+                author_steam_id,
+            );
 
             leaderboard_name_string.ok().map(|s| (i, s))
         })

@@ -619,8 +619,8 @@ dependencies = [
 
 [[package]]
 name = "distance-util"
-version = "0.3.0"
-source = "git+https://github.com/Seeker14491/distance-util.git?tag=v0.3.0#a05101f692d3d5802f61b234e31bda64d8b5d194"
+version = "0.4.0"
+source = "git+https://github.com/Seeker14491/distance-util.git?tag=v0.4.0#11ded5d47a464af5ab03307ff3582115cbf38c5c"
 dependencies = [
  "thousands",
 ]
