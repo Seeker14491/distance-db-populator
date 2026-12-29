@@ -2,7 +2,9 @@
 
 The Distance database contains data on all official and workshop levels Distance. You can perform queries to the database at [this link](https://distance-db-sql.seekr.pw/). Queries are written in the SQL language, specifically the dialect used by PostgreSQL. Here is a simplified diagram of the database schema:
 
-![](schema.svg)
+![Diagram of the database's tables and views, and how they relate](schema.svg)
+
+Tables are orange and views are blue. Primary keys are underlined. Lines connect columns with the same values, with a forked end where many rows can have the same value; the lines of views are dashed. Tables and columns that aren't useful for queries are left out, with "…" in place of the columns.
 
 Note the `workshop_level_details` table contains a `raw_details` column which holds a large amount of metadata of each workshop level in JSON format. All other `workshop_level_details` columns are generated from this data. Below is a sample of this JSON data:
 
@@ -95,6 +97,7 @@ The `top_replays` view has the replays of the top 10 times (or scores) of each l
 
 - `mode`, `level_id`: the leaderboard. `mode` is `sprint`, `challenge` or `stunt`.
 - `rank`, `steam_id`, `time`, `score`: the leaderboard entry. Tied entries have the same `rank`, so `rank <= 3` can give more than 3 replays. It can also give fewer, since some entries don't have a replay. `score` is only set for Stunt, and `time` for the other modes.
+- `ugc_id`: Steam's ID of the replay file, which is `replay_ugc_id` in the leaderboard entries tables. Those also have the IDs of replays outside the top 10. Some levels share a leaderboard, and so have the same replays; to join the tables, compare both `ugc_id` and `level_id`.
 - `url`: where to download the replay from, in the game's `.bytes` format. It's on Steam's servers and can be downloaded without logging in, including from web pages. The last part of the URL is the file's SHA-1.
 - `file_name`, `file_size`: the name the game gave the file when uploading it (without an extension), and its size in bytes.
 

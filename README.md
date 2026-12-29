@@ -54,7 +54,11 @@ As with the level processor, the manager starts it again 10 minutes after it exi
 
 ## Misc.
 
-Schema changes for an existing database are in `migrations/`; `create_db.sql` has the full schema.
+Schema changes for an existing database are in `migrations/`; `create_db.sql` has the full schema. After changing it, update the diagram in the guide, which is generated from it (this needs Docker):
+
+```
+python scripts/generate_schema_diagram.py
+```
 
 Dumping the database:
 
