@@ -16,6 +16,7 @@ use std::time::Instant;
 mod common;
 mod data_collection;
 mod data_storing;
+mod download;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Error> {

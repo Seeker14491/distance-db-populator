@@ -2,17 +2,17 @@ use crate::common::{
     DistanceData, Level, PublishedFileDetailsSubset, ScoreLeaderboardEntry, TimeLeaderboardEntry,
     User,
 };
+use crate::download::download_all;
 use anyhow::Error;
 use az::Az;
 use distance_steam_data_client::{Client as GrpcClient, LeaderboardEntry};
 use distance_util::LeaderboardGameMode;
 use futures::stream::{self};
-use futures::{StreamExt, TryStreamExt, future};
+use futures::{StreamExt, TryStreamExt};
 use indicatif::ProgressBar;
 use itertools::Itertools;
 use serde_json::Value as JsonValue;
 use std::collections::{HashMap, HashSet};
-use tap::{Pipe, TapFallible};
 use tracing::{Level as TracingLevel, event};
 
 pub async fn run(
@@ -269,48 +269,53 @@ async fn get_mode_entries(
         .collect();
 
     let pb = ProgressBar::new(mode_level_leaderboard_names.len() as u64);
-    let entries: Vec<(usize, Vec<(LeaderboardEntry, u32)>)> = mode_level_leaderboard_names
-        .into_iter()
-        .map(|(i, leaderboard_name_string)| async move {
+    let (downloaded, failed) = download_all(
+        mode_level_leaderboard_names,
+        async |(_i, leaderboard_name_string): &(usize, String)| {
             let level_entries = client
-                .leaderboard_entries_all(&leaderboard_name_string)
-                .await
-                .tap_err(|err| {
-                    event!(
-                        TracingLevel::WARN,
-                        "failed to download entries for `{leaderboard_name_string}` {err}"
-                    )
-                })
-                .ok()?;
+                .leaderboard_entries_all(leaderboard_name_string)
+                .await?;
+            pb.inc(1);
 
-            let mut level_entries_with_rank = Vec::with_capacity(level_entries.len());
-            let mut level_entries = level_entries.into_iter();
-
-            if let Some(entry) = level_entries.next() {
-                let mut prev_score = entry.score;
-                let mut prev_rank = 1;
-                level_entries_with_rank.push((entry, 1));
-                for (entry, position) in level_entries.zip(2..) {
-                    let tied_previous = entry.score == prev_score;
-
-                    let rank = if tied_previous { prev_rank } else { position };
-
-                    prev_score = entry.score;
-                    prev_rank = rank;
-                    level_entries_with_rank.push((entry, rank));
-                }
-            }
-
-            Some((i, level_entries_with_rank))
-        })
-        .pipe(stream::iter)
-        .buffer_unordered(4)
-        .inspect(|_| pb.inc(1))
-        .filter_map(future::ready)
-        .collect()
-        .await;
+            Ok::<_, Error>(level_entries)
+        },
+    )
+    .await;
 
     pb.finish_and_clear();
 
-    entries
+    for ((_i, leaderboard_name_string), err) in failed {
+        event!(
+            TracingLevel::WARN,
+            "failed to download entries for `{leaderboard_name_string}` {err}"
+        );
+    }
+
+    downloaded
+        .into_iter()
+        .map(|((i, _leaderboard_name_string), level_entries)| (i, add_ranks(level_entries)))
+        .collect()
+}
+
+/// Adds the rank to each of a level's entries. Entries with the same score share the same rank.
+fn add_ranks(level_entries: Vec<LeaderboardEntry>) -> Vec<(LeaderboardEntry, u32)> {
+    let mut level_entries_with_rank = Vec::with_capacity(level_entries.len());
+    let mut level_entries = level_entries.into_iter();
+
+    if let Some(entry) = level_entries.next() {
+        let mut prev_score = entry.score;
+        let mut prev_rank = 1;
+        level_entries_with_rank.push((entry, 1));
+        for (entry, position) in level_entries.zip(2..) {
+            let tied_previous = entry.score == prev_score;
+
+            let rank = if tied_previous { prev_rank } else { position };
+
+            prev_score = entry.score;
+            prev_rank = rank;
+            level_entries_with_rank.push((entry, rank));
+        }
+    }
+
+    level_entries_with_rank
 }
