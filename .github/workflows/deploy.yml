@@ -1,0 +1,94 @@
+# Builds the Docker image on GitHub, so that the server running CapRover doesn't have to, and deploys it.
+# See AGENTS.md for how to use this.
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - populator/**
+      - manager/**
+      - level-processor/**
+      - replay-processor/**
+      - Cargo.toml
+      - Cargo.lock
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/deploy.yml
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Deploy this existing image instead of building one, such as "390143d" to go back to that commit
+
+# Deploys run one at a time
+concurrency:
+  group: deploy
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/seeker14491/distance-db-populator
+
+jobs:
+  test:
+    if: inputs.image_tag == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - run: cargo test --locked
+      - run: python3 -B -m unittest discover scripts
+
+  build:
+    if: inputs.image_tag == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: tag
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: [test, build]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Tell CapRover to deploy the image
+        env:
+          CAPROVER_URL: ${{ vars.CAPROVER_URL }}
+          CAPROVER_APP: distance-db-populator
+          CAPROVER_APP_TOKEN: ${{ secrets.CAPROVER_APP_TOKEN }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          tag=${IMAGE_TAG:-${GITHUB_SHA::7}}
+          echo "Deploying $IMAGE:$tag to $CAPROVER_APP"
+          # This waits until CapRover has pulled the image and updated the app. If that fails, the response
+          # still has HTTP status 200, but the `status` in it isn't 100.
+          jq -n --arg image "$IMAGE:$tag" --arg tag "$tag" \
+            '{captainDefinitionContent: ({schemaVersion: 2, imageName: $image} | tojson), gitHash: $tag}' |
+            curl -sS --fail-with-body --max-time 900 --data @- \
+              -H 'Content-Type: application/json' -H 'x-namespace: captain' \
+              -H "x-captain-app-token: $CAPROVER_APP_TOKEN" \
+              "$CAPROVER_URL/api/v2/user/apps/appData/$CAPROVER_APP" > response.json || { cat response.json; exit 1; }
+          jq '{status, description}' response.json
+          jq -e '.status == 100' response.json > /dev/null
