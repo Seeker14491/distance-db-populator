@@ -196,15 +196,15 @@ CREATE INDEX ON users (name);
 
 CREATE INDEX ON sprint_leaderboard_entries (level_id, rank);
 
-CREATE INDEX ON sprint_leaderboard_entries USING HASH (steam_id);
+CREATE INDEX ON sprint_leaderboard_entries (steam_id);
 
 CREATE INDEX ON challenge_leaderboard_entries (level_id, rank);
 
-CREATE INDEX ON challenge_leaderboard_entries USING HASH (steam_id);
+CREATE INDEX ON challenge_leaderboard_entries (steam_id);
 
 CREATE INDEX ON stunt_leaderboard_entries (level_id, rank);
 
-CREATE INDEX ON stunt_leaderboard_entries USING HASH (steam_id);
+CREATE INDEX ON stunt_leaderboard_entries (steam_id);
 
 CREATE FUNCTION get_official_level_by_name (level_name text) RETURNS SETOF levels AS $$
     SELECT *
