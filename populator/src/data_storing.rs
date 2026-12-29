@@ -46,8 +46,9 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
     let transaction = &transaction_owned;
 
     println!("Updating users in the database");
+    // Few names change between runs, so the other rows aren't written again
     let stmt = &transaction
-        .prepare("INSERT INTO users VALUES ($1, $2) ON CONFLICT (steam_id) DO UPDATE SET name = EXCLUDED.name")
+        .prepare("INSERT INTO users VALUES ($1, $2) ON CONFLICT (steam_id) DO UPDATE SET name = EXCLUDED.name WHERE users.name <> EXCLUDED.name")
         .await?;
     stream::iter(&data.users)
         .map(Ok)
