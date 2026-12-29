@@ -137,8 +137,8 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
             let existing_stunt_hash: Option<i64> = existing_hashes.get(2);
 
             // Sprint entries - only update if hash differs
-            if level.is_sprint {
-                let new_sprint_hash = compute_sprint_hash(&level.sprint_entries);
+            if let Some(entries) = &level.sprint_entries {
+                let new_sprint_hash = compute_sprint_hash(entries);
                 if existing_sprint_hash.as_ref() != Some(&new_sprint_hash) {
                     // Delete existing entries for this level
                     transaction
@@ -148,7 +148,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                         )
                         .await?;
 
-                    if !level.sprint_entries.is_empty() {
+                    if !entries.is_empty() {
                         // Insert new entries
                         let sink = transaction
                             .copy_in(
@@ -166,7 +166,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                 PgType::VARCHAR,
                             ],
                         ));
-                        for entry in &level.sprint_entries {
+                        for entry in entries {
                             writer
                                 .as_mut()
                                 .write(&[
@@ -190,8 +190,8 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
             }
 
             // Challenge entries - only update if hash differs
-            if level.is_challenge {
-                let new_challenge_hash = compute_challenge_hash(&level.challenge_entries);
+            if let Some(entries) = &level.challenge_entries {
+                let new_challenge_hash = compute_challenge_hash(entries);
                 if existing_challenge_hash.as_ref() != Some(&new_challenge_hash) {
                     // Delete existing entries for this level
                     transaction
@@ -201,7 +201,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                         )
                         .await?;
 
-                    if !level.challenge_entries.is_empty() {
+                    if !entries.is_empty() {
                         // Insert new entries
                         let sink = transaction
                             .copy_in("COPY challenge_leaderboard_entries (level_id, steam_id, time, rank, has_replay, replay_ugc_id) FROM STDIN WITH (FORMAT binary)")
@@ -217,7 +217,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                 PgType::VARCHAR,
                             ],
                         ));
-                        for entry in &level.challenge_entries {
+                        for entry in entries {
                             writer
                                 .as_mut()
                                 .write(&[
@@ -241,8 +241,8 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
             }
 
             // Stunt entries - only update if hash differs
-            if level.is_stunt {
-                let new_stunt_hash = compute_stunt_hash(&level.stunt_entries);
+            if let Some(entries) = &level.stunt_entries {
+                let new_stunt_hash = compute_stunt_hash(entries);
                 if existing_stunt_hash.as_ref() != Some(&new_stunt_hash) {
                     // Delete existing entries for this level
                     transaction
@@ -252,7 +252,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                         )
                         .await?;
 
-                    if !level.stunt_entries.is_empty() {
+                    if !entries.is_empty() {
                         // Insert new entries
                         let sink = transaction
                             .copy_in(
@@ -270,7 +270,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                 PgType::VARCHAR,
                             ],
                         ));
-                        for entry in &level.stunt_entries {
+                        for entry in entries {
                             writer
                                 .as_mut()
                                 .write(&[

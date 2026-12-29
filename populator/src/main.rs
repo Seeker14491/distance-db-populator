@@ -100,17 +100,20 @@ fn print_stats(data: &DistanceData) {
     let sprint_entries: usize = data
         .levels
         .iter()
-        .map(|level| level.sprint_entries.len())
+        .filter_map(|level| level.sprint_entries.as_ref())
+        .map(Vec::len)
         .sum();
     let challenge_entries: usize = data
         .levels
         .iter()
-        .map(|level| level.challenge_entries.len())
+        .filter_map(|level| level.challenge_entries.as_ref())
+        .map(Vec::len)
         .sum();
     let stunt_entries: usize = data
         .levels
         .iter()
-        .map(|level| level.stunt_entries.len())
+        .filter_map(|level| level.stunt_entries.as_ref())
+        .map(Vec::len)
         .sum();
     let total_entries = sprint_entries + challenge_entries + stunt_entries;
     println!(

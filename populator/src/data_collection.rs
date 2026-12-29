@@ -108,7 +108,7 @@ pub async fn run(
                         replay_ugc_id: entry.ugc_id,
                     });
 
-            data.levels[i].sprint_entries.extend(level_entries);
+            data.levels[i].sprint_entries = Some(level_entries.collect());
         }
     }
 
@@ -134,7 +134,7 @@ pub async fn run(
                         replay_ugc_id: entry.ugc_id,
                     });
 
-            data.levels[i].challenge_entries.extend(level_entries);
+            data.levels[i].challenge_entries = Some(level_entries.collect());
         }
     }
 
@@ -160,7 +160,7 @@ pub async fn run(
                         replay_ugc_id: entry.ugc_id,
                     });
 
-            data.levels[i].stunt_entries.extend(level_entries);
+            data.levels[i].stunt_entries = Some(level_entries.collect());
         }
     }
 
@@ -184,7 +184,8 @@ pub async fn run(
         // Sprint players
         data.levels
             .iter()
-            .flat_map(|level| level.sprint_entries.iter().map(|entry| entry.steam_id))
+            .flat_map(|level| level.sprint_entries.iter().flatten())
+            .map(|entry| entry.steam_id)
             .for_each(|steam_id| {
                 user_ids.insert(steam_id);
             });
@@ -192,7 +193,8 @@ pub async fn run(
         // Challenge players
         data.levels
             .iter()
-            .flat_map(|level| level.challenge_entries.iter().map(|entry| entry.steam_id))
+            .flat_map(|level| level.challenge_entries.iter().flatten())
+            .map(|entry| entry.steam_id)
             .for_each(|steam_id| {
                 user_ids.insert(steam_id);
             });
@@ -200,7 +202,8 @@ pub async fn run(
         // Stunt players
         data.levels
             .iter()
-            .flat_map(|level| level.stunt_entries.iter().map(|entry| entry.steam_id))
+            .flat_map(|level| level.stunt_entries.iter().flatten())
+            .map(|entry| entry.steam_id)
             .for_each(|steam_id| {
                 user_ids.insert(steam_id);
             });
@@ -235,6 +238,7 @@ pub async fn run(
 /// The return value is a vec of tuples, where each tuple consists of 1. an
 /// index into the passed-in `levels` slice, and 2. a vec containing all
 /// entries for that particular level, together with the rank for each entry.
+/// Levels whose entries couldn't be downloaded are left out.
 async fn get_mode_entries(
     client: &GrpcClient,
     levels: &[Level],

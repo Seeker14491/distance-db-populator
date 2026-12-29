@@ -25,9 +25,12 @@ pub struct Level {
     pub is_challenge: bool,
     pub is_stunt: bool,
     pub workshop_level_details: Option<(PublishedFileDetailsSubset, JsonValue)>,
-    pub sprint_entries: Vec<TimeLeaderboardEntry>,
-    pub challenge_entries: Vec<TimeLeaderboardEntry>,
-    pub stunt_entries: Vec<ScoreLeaderboardEntry>,
+    /// The entries of the level's Sprint leaderboard. `None` if the level doesn't have that mode, or
+    /// if they couldn't be downloaded, in which case the ones in the database are kept. The same goes
+    /// for the other modes.
+    pub sprint_entries: Option<Vec<TimeLeaderboardEntry>>,
+    pub challenge_entries: Option<Vec<TimeLeaderboardEntry>>,
+    pub stunt_entries: Option<Vec<ScoreLeaderboardEntry>>,
 }
 
 impl Level {
