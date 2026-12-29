@@ -69,6 +69,8 @@ pub struct TimeLeaderboardEntry {
     pub time: i32,
     pub rank: u32,
     pub has_replay: bool,
+    /// Steam's ID of the replay file, if there is one.
+    pub replay_ugc_id: Option<u64>,
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -77,6 +79,8 @@ pub struct ScoreLeaderboardEntry {
     pub score: i32,
     pub rank: u32,
     pub has_replay: bool,
+    /// Steam's ID of the replay file, if there is one.
+    pub replay_ugc_id: Option<u64>,
 }
 
 #[derive(Debug, Clone)]

@@ -105,6 +105,7 @@ pub async fn run(
                         time: entry.score,
                         rank,
                         has_replay: entry.has_replay,
+                        replay_ugc_id: entry.ugc_id,
                     });
 
             data.levels[i].sprint_entries.extend(level_entries);
@@ -130,6 +131,7 @@ pub async fn run(
                         time: entry.score,
                         rank,
                         has_replay: entry.has_replay,
+                        replay_ugc_id: entry.ugc_id,
                     });
 
             data.levels[i].challenge_entries.extend(level_entries);
@@ -155,6 +157,7 @@ pub async fn run(
                         score: entry.score,
                         rank,
                         has_replay: entry.has_replay,
+                        replay_ugc_id: entry.ugc_id,
                     });
 
             data.levels[i].stunt_entries.extend(level_entries);

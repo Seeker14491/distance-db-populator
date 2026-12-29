@@ -91,6 +91,20 @@ The `level_file_data` table contains data extracted from the level file of each 
 
 Note this table is populated separately on a different schedule from the rest of the database data, so you may temporarily observe missing or stale data in this table.
 
+The `top_replays` view has the replays of the top 10 times (or scores) of each leaderboard, including ties:
+
+- `mode`, `level_id`: the leaderboard. `mode` is `sprint`, `challenge` or `stunt`.
+- `rank`, `steam_id`, `time`, `score`: the leaderboard entry. Tied entries have the same `rank`, so `rank <= 3` can give more than 3 replays. It can also give fewer, since some entries don't have a replay. `score` is only set for Stunt, and `time` for the other modes.
+- `url`: where to download the replay from, in the game's `.bytes` format. It's on Steam's servers and can be downloaded without logging in, including from web pages. The last part of the URL is the file's SHA-1.
+- `file_name`, `file_size`: the name the game gave the file when uploading it (without an extension), and its size in bytes.
+
+Some things to know when downloading replays:
+
+- Request files with `GET`. Steam responds to `HEAD` requests with a 404 error even if the file exists.
+- A new replay appears here some time after its leaderboard entry does, since URLs are looked up separately.
+- Replays that drop out of the top 10 aren't removed, so filter on `rank`.
+- If a leaderboard has a lot of ties, only 100 of its replays are included.
+
 ## Example queries
 
 ```sql
@@ -255,6 +269,21 @@ LIMIT 100
 ```
 
 [Link](https://distance-db-sql.seekr.pw/?query=--%20Least-recently%20updated%20maps%20on%20the%20workshop%0ASELECT%20name%2C%20time_updated%2C%20is_sprint%2C%20is_challenge%2C%20is_stunt%0AFROM%20levels%0A%20%20%20%20%20%20%20%20%20JOIN%20workshop_level_details%20wld%20on%20levels.id%20%3D%20wld.level_id%0AORDER%20BY%20time_updated%0ALIMIT%20100)
+
+---
+
+```sql
+-- Replays of the top 3 times of a level
+SELECT rank, u.name, time, url
+FROM top_replays r
+         JOIN users u ON u.steam_id = r.steam_id
+WHERE level_id = (SELECT id FROM get_official_level_by_name('Broken Symmetry'))
+  AND mode = 'sprint'
+  AND rank <= 3
+ORDER BY rank
+```
+
+[Link](<https://distance-db-sql.seekr.pw/?query=--%20Replays%20of%20the%20top%203%20times%20of%20a%20level%0ASELECT%20rank%2C%20u.name%2C%20time%2C%20url%0AFROM%20top_replays%20r%0A%20%20%20%20%20%20%20%20%20JOIN%20users%20u%20ON%20u.steam_id%20%3D%20r.steam_id%0AWHERE%20level_id%20%3D%20(SELECT%20id%20FROM%20get_official_level_by_name(%27Broken%20Symmetry%27))%0A%20%20AND%20mode%20%3D%20%27sprint%27%0A%20%20AND%20rank%20%3C%3D%203%0AORDER%20BY%20rank>)
 
 ---
 

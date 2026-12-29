@@ -14,6 +14,7 @@ fn compute_sprint_hash(entries: &[TimeLeaderboardEntry]) -> i64 {
         entry.steam_id.hash(&mut hasher);
         entry.time.hash(&mut hasher);
         entry.has_replay.hash(&mut hasher);
+        entry.replay_ugc_id.hash(&mut hasher);
     }
     hasher.finish() as i64
 }
@@ -24,6 +25,7 @@ fn compute_challenge_hash(entries: &[TimeLeaderboardEntry]) -> i64 {
         entry.steam_id.hash(&mut hasher);
         entry.time.hash(&mut hasher);
         entry.has_replay.hash(&mut hasher);
+        entry.replay_ugc_id.hash(&mut hasher);
     }
     hasher.finish() as i64
 }
@@ -34,6 +36,7 @@ fn compute_stunt_hash(entries: &[ScoreLeaderboardEntry]) -> i64 {
         entry.steam_id.hash(&mut hasher);
         entry.score.hash(&mut hasher);
         entry.has_replay.hash(&mut hasher);
+        entry.replay_ugc_id.hash(&mut hasher);
     }
     hasher.finish() as i64
 }
@@ -148,7 +151,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                         // Insert new entries
                         let sink = transaction
                             .copy_in(
-                                "COPY sprint_leaderboard_entries FROM STDIN WITH (FORMAT binary)",
+                                "COPY sprint_leaderboard_entries (level_id, steam_id, time, rank, has_replay, replay_ugc_id) FROM STDIN WITH (FORMAT binary)",
                             )
                             .await?;
                         let mut writer = pin!(BinaryCopyInWriter::new(
@@ -159,6 +162,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                 PgType::INT4,
                                 PgType::INT4,
                                 PgType::BOOL,
+                                PgType::VARCHAR,
                             ],
                         ));
                         for entry in &level.sprint_entries {
@@ -170,6 +174,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                     &entry.time,
                                     &(entry.rank as i32),
                                     &entry.has_replay,
+                                    &entry.replay_ugc_id.map(|id| id.to_string()),
                                 ])
                                 .await?;
                         }
@@ -198,7 +203,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                     if !level.challenge_entries.is_empty() {
                         // Insert new entries
                         let sink = transaction
-                            .copy_in("COPY challenge_leaderboard_entries FROM STDIN WITH (FORMAT binary)")
+                            .copy_in("COPY challenge_leaderboard_entries (level_id, steam_id, time, rank, has_replay, replay_ugc_id) FROM STDIN WITH (FORMAT binary)")
                             .await?;
                         let mut writer = pin!(BinaryCopyInWriter::new(
                             sink,
@@ -208,6 +213,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                 PgType::INT4,
                                 PgType::INT4,
                                 PgType::BOOL,
+                                PgType::VARCHAR,
                             ],
                         ));
                         for entry in &level.challenge_entries {
@@ -219,6 +225,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                     &entry.time,
                                     &(entry.rank as i32),
                                     &entry.has_replay,
+                                    &entry.replay_ugc_id.map(|id| id.to_string()),
                                 ])
                                 .await?;
                         }
@@ -248,7 +255,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                         // Insert new entries
                         let sink = transaction
                             .copy_in(
-                                "COPY stunt_leaderboard_entries FROM STDIN WITH (FORMAT binary)",
+                                "COPY stunt_leaderboard_entries (level_id, steam_id, score, rank, has_replay, replay_ugc_id) FROM STDIN WITH (FORMAT binary)",
                             )
                             .await?;
                         let mut writer = pin!(BinaryCopyInWriter::new(
@@ -259,6 +266,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                 PgType::INT4,
                                 PgType::INT4,
                                 PgType::BOOL,
+                                PgType::VARCHAR,
                             ],
                         ));
                         for entry in &level.stunt_entries {
@@ -270,6 +278,7 @@ pub async fn run(db: &mut tokio_postgres::Client, data: DistanceData) -> Result<
                                     &entry.score,
                                     &(entry.rank as i32),
                                     &entry.has_replay,
+                                    &entry.replay_ugc_id.map(|id| id.to_string()),
                                 ])
                                 .await?;
                         }

@@ -2,5 +2,6 @@
 !populator/
 !manager/
 !level-processor/
+!replay-processor/
 !Cargo.lock
 !Cargo.toml

@@ -17,7 +17,7 @@ use tokio::process::Command;
 use tokio::time;
 
 const MAX_UPDATE_DURATION: Duration = Duration::from_secs(60 * 60);
-const LEVEL_PROCESSOR_RESTART_DELAY: Duration = Duration::from_secs(10 * 60);
+const PROCESSOR_RESTART_DELAY: Duration = Duration::from_secs(10 * 60);
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
@@ -42,7 +42,8 @@ async fn main() {
 
     let result = tokio::select! {
         result = run(healthchecks_url.as_deref()) => result,
-        never = supervise_level_processor() => match never {},
+        never = supervise_processor("distance-db-level-processor", "LEVEL_PROCESSOR_ENABLED") => match never {},
+        never = supervise_processor("distance-db-replay-processor", "REPLAY_PROCESSOR_ENABLED") => match never {},
     };
 
     if let Err(e) = result {
@@ -110,35 +111,35 @@ async fn run_distance_db_populator() -> Result<ExitStatus> {
     Ok(child.wait().await?)
 }
 
-/// Keeps `distance-db-level-processor` running, independently of the populator. It runs
-/// forever, so if it exits, it's restarted after a delay. Set `LEVEL_PROCESSOR_ENABLED=false` to
-/// not run it.
-async fn supervise_level_processor() -> Infallible {
-    let enabled = env::var("LEVEL_PROCESSOR_ENABLED")
+/// Keeps a processor running, independently of the populator. Processors run forever, so if it
+/// exits, it's restarted after a delay. It isn't run if the environment variable `enabled_var` is
+/// `false`.
+async fn supervise_processor(name: &str, enabled_var: &str) -> Infallible {
+    let enabled = env::var(enabled_var)
         .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false"))
         .unwrap_or(true);
     if !enabled {
-        info!("distance-db-level-processor is disabled");
+        info!("{name} is disabled");
         future::pending::<()>().await;
     }
 
     loop {
-        info!("Starting distance-db-level-processor");
+        info!("Starting {name}");
         let result = async {
-            let mut child = Command::new("./distance-db-level-processor")
+            let mut child = Command::new(format!("./{name}"))
                 .spawn()
-                .context("Couldn't spawn the distance-db-level-processor process")?;
+                .with_context(|| format!("Couldn't spawn the {name} process"))?;
 
             Ok::<_, Error>(child.wait().await?)
         }
         .await;
 
         match result {
-            Ok(status) => error!("distance-db-level-processor exited ({status})"),
+            Ok(status) => error!("{name} exited ({status})"),
             Err(e) => print_error(e),
         }
 
-        time::sleep(LEVEL_PROCESSOR_RESTART_DELAY).await;
+        time::sleep(PROCESSOR_RESTART_DELAY).await;
     }
 }
 

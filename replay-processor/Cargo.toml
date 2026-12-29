@@ -1,0 +1,16 @@
+[package]
+name = "distance-db-replay-processor"
+version = "0.1.0"
+authors = ["Brian Bowman <seeker14491@gmail.com>"]
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+color-backtrace = "0.7"
+distance-steam-data-client = { git = "https://github.com/Seeker14491/DistanceSteamDataServer.git" }
+dotenv = "0.15"
+futures = "0.3"
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+tokio-postgres = "0.7"
+tracing = "0.1"
+tracing-subscriber = "0.3"

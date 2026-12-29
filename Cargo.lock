@@ -606,9 +606,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "distance-db-replay-processor"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "color-backtrace",
+ "distance-steam-data-client",
+ "dotenv",
+ "futures",
+ "tokio",
+ "tokio-postgres",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "distance-steam-data-client"
 version = "0.1.0"
-source = "git+https://github.com/Seeker14491/DistanceSteamDataServer.git#43df0e36e5bdbf33c8109566cd74cd5253f773f4"
+source = "git+https://github.com/Seeker14491/DistanceSteamDataServer.git#1c5dda58e701327db245b487cd4744200105fc6e"
 dependencies = [
  "anyhow",
  "prost",

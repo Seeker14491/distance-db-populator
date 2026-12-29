@@ -40,6 +40,7 @@ CREATE TABLE
         time integer NOT NULL,
         rank integer NOT NULL CHECK (rank > 0),
         has_replay boolean NOT NULL,
+        replay_ugc_id character varying,
         PRIMARY KEY (level_id, steam_id)
     );
 
@@ -50,6 +51,7 @@ CREATE TABLE
         time integer NOT NULL,
         rank integer NOT NULL CHECK (rank > 0),
         has_replay boolean NOT NULL,
+        replay_ugc_id character varying,
         PRIMARY KEY (level_id, steam_id)
     );
 
@@ -60,6 +62,7 @@ CREATE TABLE
         score integer NOT NULL,
         rank integer NOT NULL CHECK (rank > 0),
         has_replay boolean NOT NULL,
+        replay_ugc_id character varying,
         PRIMARY KEY (level_id, steam_id)
     );
 
@@ -87,6 +90,19 @@ CREATE TABLE
         diamond_score integer,
         CHECK (num_nulls(bronze_time, silver_time, gold_time, diamond_time) IN (0, 4)),
         CHECK (num_nulls(bronze_score, silver_score, gold_score, diamond_score) IN (0, 4))
+    );
+
+CREATE TABLE
+    replay_files (
+        ugc_id character varying PRIMARY KEY,
+        url character varying,
+        file_name character varying,
+        file_size bigint,
+        looked_up_at timestamp with time zone NOT NULL,
+        error character varying,
+        retry_at timestamp with time zone,
+        CHECK (num_nonnulls(url, error) = 1),
+        CHECK (num_nulls(error, retry_at) IN (0, 2))
     );
 
 CREATE TABLE
@@ -123,6 +139,58 @@ WHERE
         FROM
             workshop_level_details
     );
+
+CREATE VIEW
+    top_replays AS
+SELECT
+    e.mode,
+    e.level_id,
+    e.rank,
+    e.steam_id,
+    e.time,
+    e.score,
+    f.ugc_id,
+    f.url,
+    f.file_name,
+    f.file_size
+FROM
+    (
+        SELECT
+            'sprint' AS mode,
+            level_id,
+            rank,
+            steam_id,
+            time,
+            NULL::integer AS score,
+            replay_ugc_id
+        FROM
+            sprint_leaderboard_entries
+        UNION ALL
+        SELECT
+            'challenge' AS mode,
+            level_id,
+            rank,
+            steam_id,
+            time,
+            NULL::integer AS score,
+            replay_ugc_id
+        FROM
+            challenge_leaderboard_entries
+        UNION ALL
+        SELECT
+            'stunt' AS mode,
+            level_id,
+            rank,
+            steam_id,
+            NULL::integer AS time,
+            score,
+            replay_ugc_id
+        FROM
+            stunt_leaderboard_entries
+    ) e
+    JOIN replay_files f ON f.ugc_id = e.replay_ugc_id
+WHERE
+    f.url IS NOT NULL;
 
 CREATE INDEX ON users (name);
 

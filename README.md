@@ -33,6 +33,25 @@ Environment variables (besides `DATABASE_URL`):
 
 If the processor exits, the manager starts it again after 10 minutes.
 
+## Replay processor
+
+The container also runs `distance-db-replay-processor`, which fills the `replay_files` table with the URLs that replays can be downloaded from. The populator stores Steam's ID of each leaderboard entry's replay, and this looks up the file's details through the DistanceSteamDataServer, one replay at a time. Replays aren't downloaded or stored: like workshop levels, clients can download them from Steam without logging in.
+
+- Only the replays of the top entries of each leaderboard are looked up: those with a rank of at most `REPLAY_PROCESSOR_MAX_RANK`. Tied entries have the same rank, so there can be more of them than that, up to `REPLAY_PROCESSOR_MAX_PER_LEADERBOARD`.
+- Clients get the replays from the `top_replays` view.
+- Each replay is looked up once. An entry with a new replay has a new ID, so it's looked up again.
+- If Steam doesn't have a replay, the error is stored in its `error` column and it's tried again a day later (`retry_at`). After any other failure it's tried again an hour later, and after 5 failures in a row the processor pauses for `REPLAY_PROCESSOR_IDLE_SECS`.
+
+Environment variables (besides `DATABASE_URL` and `GRPC_SERVER_ADDRESS`):
+
+- `REPLAY_PROCESSOR_MAX_RANK`: look up the replays of entries with at most this rank (default 10).
+- `REPLAY_PROCESSOR_MAX_PER_LEADERBOARD`: look up at most this many replays for each leaderboard, in case it has a lot of ties (default 100; in December 2026 no leaderboard had more than 40 in the top 10).
+- `REPLAY_PROCESSOR_DELAY_MS`: pause between lookups (default 100). A lookup itself takes about half a second.
+- `REPLAY_PROCESSOR_IDLE_SECS`: pause when no replay needs to be looked up (default 600).
+- `REPLAY_PROCESSOR_ENABLED`: set to `false` to not run the processor.
+
+As with the level processor, the manager starts it again 10 minutes after it exits.
+
 ## Misc.
 
 Schema changes for an existing database are in `migrations/`; `create_db.sql` has the full schema.
